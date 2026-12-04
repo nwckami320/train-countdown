@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-05-0755 -->
+    <!-- PAGE_VERSION:2026-12-05-0802 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -355,7 +355,7 @@
         border: 2.5px solid var(--accent);
       }
       .route-steps .rs-time { font-weight: 800; font-size: 1rem; }
-      .route-steps .rs-station { font-weight: 800; }
+      .route-steps .rs-station { font-weight: 800; font-size: 1.6rem; }
       .route-steps .rs-line { display: block; font-size: .82rem; color: var(--ink-soft); font-weight: 600; margin-top: 1px; }
       .route-steps .rs-transfer { display: block; font-size: .82rem; color: var(--warn); font-weight: 700; margin-top: 1px; }
       .route-steps .rs-hurry { display: inline-block; background: #cf222e; color: #fff; font-size: .78rem; font-weight: 700; border-radius: 4px; padding: 0 6px; margin-left: 6px; }
@@ -678,7 +678,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-05-0755";
+        var V = "2026-12-05-0802";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
