@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-05-0853 -->
+    <!-- PAGE_VERSION:2026-12-05-0857 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -678,7 +678,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-05-0853";
+        var V = "2026-12-05-0857";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
@@ -1288,6 +1288,9 @@
           '</div>';
         html += '<ol class="route-steps num">';
         route.steps.forEach(function (st, idx) {
+          if (idx > 0 && route.steps[idx - 1].leg.to !== st.leg.from) {
+            html += '<li><span class="rs-station">' + route.steps[idx - 1].leg.to + '</span></li>';
+          }
           var tline = '';
           if (idx > 0) {
             var gapMin = Math.round((st.dep.at.getTime() - route.steps[idx - 1].arr.getTime()) / 60000);
