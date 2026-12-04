@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-05-0811 -->
+    <!-- PAGE_VERSION:2026-12-05-0853 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -678,7 +678,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-05-0811";
+        var V = "2026-12-05-0853";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
@@ -1294,10 +1294,10 @@
             tline = '<span class="rs-gap-big">乗換 ' + gapMin + '分' + (gapMin - st.leg.transfer <= 0 ? '<span class="rs-hurry">急いで乗り換え</span>' : '') + '</span>';
           }
           html += '<li>' + tline +
-            '<span class="rs-time">' + st.dep.label + '発</span> <span class="rs-station">' + st.leg.from + '</span>' +
+            '<span class="rs-station">' + st.leg.from + '</span> <span class="rs-time">' + st.dep.label + '発</span>' +
             '</li>';
         });
-        html += '<li><span class="rs-time">' + fmtTimeDay(route.arrival, now) + '着</span> <span class="rs-station">' + route.steps[route.steps.length - 1].leg.to + '</span></li>';
+        html += '<li><span class="rs-station">' + route.steps[route.steps.length - 1].leg.to + '</span> <span class="rs-time">' + fmtTimeDay(route.arrival, now) + '着</span></li>';
         html += '</ol>';
         return html;
       }
