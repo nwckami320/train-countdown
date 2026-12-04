@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-05-0857 -->
+    <!-- PAGE_VERSION:2026-12-05-0901 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -360,6 +360,8 @@
       .route-steps .rs-transfer { display: block; font-size: .82rem; color: var(--warn); font-weight: 700; margin-top: 1px; }
       .route-steps .rs-hurry { display: inline-block; background: #cf222e; color: #fff; font-size: .78rem; font-weight: 700; border-radius: 4px; padding: 0 6px; margin-left: 6px; }
       .route-steps .rs-gap-big { display: block; font-size: 1.35rem; font-weight: 800; margin: 2px 0; }
+      .route-steps li.rs-trow { font-size: 1.35rem; padding-left: calc(18px + 1em); padding-bottom: 2px; }
+      .route-steps li.rs-trow::before { display: none; }
       .route-opts-label { font-size: .8rem; font-weight: 700; color: var(--ink-faint); margin: 0 0 6px; }
       .route-name { font-size: .92rem; font-weight: 800; color: var(--accent); margin: 0 0 6px; }
       .route-opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
@@ -678,7 +680,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-05-0857";
+        var V = "2026-12-05-0901";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
@@ -1291,12 +1293,11 @@
           if (idx > 0 && route.steps[idx - 1].leg.to !== st.leg.from) {
             html += '<li><span class="rs-station">' + route.steps[idx - 1].leg.to + '</span></li>';
           }
-          var tline = '';
           if (idx > 0) {
             var gapMin = Math.round((st.dep.at.getTime() - route.steps[idx - 1].arr.getTime()) / 60000);
-            tline = '<span class="rs-gap-big">乗換 ' + gapMin + '分' + (gapMin - st.leg.transfer <= 0 ? '<span class="rs-hurry">急いで乗り換え</span>' : '') + '</span>';
+            html += '<li class="rs-trow"><span class="rs-gap-big">乗換 ' + gapMin + '分' + (gapMin - st.leg.transfer <= 0 ? '<span class="rs-hurry">急いで乗り換え</span>' : '') + '</span></li>';
           }
-          html += '<li>' + tline +
+          html += '<li>' +
             '<span class="rs-station">' + st.leg.from + '</span> <span class="rs-time">' + st.dep.label + '発</span>' +
             '</li>';
         });
