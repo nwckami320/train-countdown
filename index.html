@@ -358,6 +358,7 @@
       .route-steps .rs-line { display: block; font-size: .82rem; color: var(--ink-soft); font-weight: 600; margin-top: 1px; }
       .route-steps .rs-transfer { display: block; font-size: .82rem; color: var(--warn); font-weight: 700; margin-top: 1px; }
       .route-steps .rs-hurry { display: inline-block; background: #cf222e; color: #fff; font-size: .78rem; font-weight: 700; border-radius: 4px; padding: 0 6px; margin-left: 6px; }
+      .route-steps .rs-gap-big { display: block; font-size: 1.35rem; font-weight: 800; margin: 2px 0; }
       .route-opts-label { font-size: .8rem; font-weight: 700; color: var(--ink-faint); margin: 0 0 6px; }
       .route-name { font-size: .92rem; font-weight: 800; color: var(--accent); margin: 0 0 6px; }
       .route-opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
@@ -1266,19 +1267,12 @@
         html += '<ol class="route-steps num">';
         route.steps.forEach(function (st, idx) {
           var tline = '';
-          if (st.leg.via || idx > 0) {
-            var inner = st.leg.via || '';
-            if (idx > 0) {
-              var gapMin = Math.round((st.dep.at.getTime() - route.steps[idx - 1].arr.getTime()) / 60000);
-              inner += (inner ? ' ' : '') + '乗換' + gapMin + '分';
-              if (gapMin - st.leg.transfer <= 0) inner += '<span class="rs-hurry">急いで乗り換え</span>';
-            }
-            tline = '<span class="rs-transfer">' + inner + '</span>';
+          if (idx > 0) {
+            var gapMin = Math.round((st.dep.at.getTime() - route.steps[idx - 1].arr.getTime()) / 60000);
+            tline = '<span class="rs-gap-big">乗換 ' + gapMin + '分' + (gapMin - st.leg.transfer <= 0 ? '<span class="rs-hurry">急いで乗り換え</span>' : '') + '</span>';
           }
-          html += '<li>' +
+          html += '<li>' + tline +
             '<span class="rs-time">' + st.dep.label + '発</span> <span class="rs-station">' + st.leg.from + '</span>' +
-            '<span class="rs-line">' + (st.dep.type ? '<span class="rs-type ' + typeClass(st.dep.type) + '">' + typeDestText(st.dep) + '</span>' : '') + st.leg.line + ' → ' + fmtTimeDay(st.arr, now) + ' ' + st.leg.to + '着</span>' +
-            tline +
             '</li>';
         });
         html += '<li><span class="rs-time">' + fmtTimeDay(route.arrival, now) + '着</span> <span class="rs-station">' + route.steps[route.steps.length - 1].leg.to + '</span></li>';
