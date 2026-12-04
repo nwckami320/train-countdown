@@ -301,40 +301,6 @@
       }
       .ended-msg .first { color: var(--accent); }
 
-      /* ===== 出発目安 ===== */
-      .leave-card { border-left: 6px solid var(--ok); }
-      .leave-card.is-late { border-left-color: var(--warn); }
-      .leave-card.is-unknown { border-left-color: var(--line); }
-      .leave-title {
-        font-size: .92rem;
-        font-weight: 700;
-        color: var(--ink-soft);
-        margin: 0 0 2px;
-      }
-      .leave-count {
-        font-size: clamp(2.4rem, 12vw, 3.4rem);
-        font-weight: 800;
-        line-height: 1.1;
-        margin: 0;
-      }
-      .leave-count .unit {
-        font-size: .38em;
-        font-weight: 700;
-        color: var(--ink-soft);
-        margin-right: .3em;
-      }
-      .leave-detail { margin: 4px 0 0; color: var(--ink-soft); font-size: .92rem; }
-      .leave-detail strong { color: var(--ink); }
-      .miss-note {
-        margin: 8px 0 0;
-        padding: 8px 10px;
-        border-radius: 10px;
-        background: var(--warn-soft);
-        color: var(--warn);
-        font-size: .9rem;
-        font-weight: 700;
-      }
-
       /* ===== ルート検索 ===== */
       .route-dest { margin-top: 16px; }
       .route-dest:first-of-type { margin-top: 10px; }
@@ -627,16 +593,6 @@
         </div>
       </section>
 
-      <!-- 出発目安 -->
-      <section class="card leave-card is-unknown" id="leave-card">
-        <p class="leave-title">出発目安（徒歩時間＋余裕2分）</p>
-        <div id="leave-body">
-          <p class="leave-count num"><span class="unit">あと</span><span id="leave-time">--:--</span></p>
-          <p class="leave-detail" id="leave-detail">位置情報を取得しています…</p>
-          <p class="miss-note" id="miss-note" hidden></p>
-        </div>
-      </section>
-
       <!-- 大輪田・西三荘への経路検索 -->
       <section class="card" aria-label="大輪田・西三荘への経路検索">
         <p class="list-title">大輪田・西三荘への経路</p>
@@ -742,7 +698,6 @@
       var HOLIDAYS = {};
       DATA.holidays.forEach(function (d) { HOLIDAYS[d] = true; });
       var STATIONS = DATA.stations;
-      var BUFFER_MIN = 2;
 
       function pad(n) { return (n < 10 ? "0" : "") + n; }
       function dateKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -1407,7 +1362,7 @@
       var el = {};
       ["clock", "daytype", "station-name", "station-code", "station-sub", "nearest-badge",
        "station-select", "picker-note", "tabs", "cd-dest", "cd-main", "cd-ended", "cd-time", "next-time", "next-type", "next-dest",
-       "first-tomorrow", "leave-card", "leave-time", "leave-detail", "miss-note",
+       "first-tomorrow",
        "train-list", "nearby-list", "nearby-status", "loc-title",
        "route-origin", "route-owada", "route-nishisanso",
        "route-owada-badge", "route-nishisanso-badge",
@@ -1598,10 +1553,6 @@
           el["cd-main"].hidden = true;
           el["cd-ended"].hidden = false;
           el["first-tomorrow"].textContent = up.tomorrowFirst ? up.tomorrowFirst.label : "--:--";
-          el["leave-card"].className = "card leave-card is-unknown";
-          el["leave-time"].textContent = "--:--";
-          el["leave-detail"].textContent = "本日の運行は終了しました。";
-          el["miss-note"].hidden = true;
           if (up.tomorrowFirst) {
             var li = document.createElement("li");
             var tomTag = typeDestText(up.tomorrowFirst) || station().name;
@@ -1646,50 +1597,6 @@
           listEl.appendChild(liEnd);
         }
 
-        /* ----- 出発目安 ----- */
-        var walk = walkMinutes();
-        var card = el["leave-card"];
-        el["miss-note"].hidden = true;
-
-        if (walk == null) {
-          card.className = "card leave-card is-unknown";
-          el["leave-time"].textContent = "--:--";
-          el["leave-detail"].textContent = state.geoError
-            ? "徒歩時間が分からないため計算できません。駅までの徒歩時間を手入力してください。"
-            : "位置情報を取得しています…取得できたら自動で計算します。";
-          return;
-        }
-
-        var target = null, targetIdx = -1;
-        for (var j = 0; j < deps.length; j++) {
-          var leaveBy = deps[j].at.getTime() - (walk + BUFFER_MIN) * 60000;
-          if (leaveBy > now.getTime()) { target = deps[j]; targetIdx = j; break; }
-        }
-
-        if (target == null) {
-          card.className = "card leave-card is-late";
-          el["leave-time"].textContent = "--:--";
-          el["leave-detail"].innerHTML =
-            "徒歩約<strong>" + walk + "分</strong>では、本日の残りの電車には間に合いません。";
-          return;
-        }
-
-        var leaveByDate = new Date(target.at.getTime() - (walk + BUFFER_MIN) * 60000);
-        el["leave-time"].textContent = fmtCountdown(leaveByDate.getTime() - now.getTime());
-        card.className = "card leave-card" + (targetIdx > 0 ? " is-late" : "");
-        var targetType = typeDestText(target);
-        el["leave-detail"].innerHTML =
-          "<strong>" + target.label + " 発</strong>" + (targetType ? "（" + targetType + "）" : "") + "の電車に乗るには、" +
-          "<strong>" + pad(leaveByDate.getHours()) + ":" + pad(leaveByDate.getMinutes()) + "</strong> までに出発" +
-          "（徒歩約" + walk + "分＋余裕" + BUFFER_MIN + "分）";
-
-        if (targetIdx > 0) {
-          el["miss-note"].hidden = false;
-          var firstType = typeDestText(deps[0]);
-          el["miss-note"].textContent =
-            "次の電車（" + deps[0].label + " 発" + (firstType ? "・" + firstType : "") + "）には間に合いません。その次 " +
-            target.label + " 発" + (targetType ? "（" + targetType + "）" : "") + "までに出れば間に合います。";
-        }
       }
 
       function renderAll() {
@@ -1787,7 +1694,7 @@
               "位置情報を取得できませんでした。ブラウザの許可設定を確認するか、下の手入力で駅までの徒歩時間を入れてください。駅は上のプルダウンから手動で選べます。";
             el["loc-status"].className = "loc-status err";
             if (state.manualMin == null) {
-              el["mode-note"].textContent = "位置情報が取得できていないため、自動計算はしていません。手入力を使うと出発目安を計算できます。";
+              el["mode-note"].textContent = "位置情報が取得できていないため、自動計算はしていません。手入力を使うと徒歩時間を含めて計算できます。";
             }
             renderAll();
           },
@@ -1797,7 +1704,7 @@
         state.geoError = true;
         el["loc-status"].textContent = "この端末では位置情報が使えません。駅は上のプルダウンから選び、下の手入力で駅までの徒歩時間を入れてください。";
         el["loc-status"].className = "loc-status err";
-        el["mode-note"].textContent = "位置情報が使えないため、自動計算はしていません。手入力を使うと出発目安を計算できます。";
+        el["mode-note"].textContent = "位置情報が使えないため、自動計算はしていません。手入力を使うと徒歩時間を含めて計算できます。";
       }
 
       renderAll();
