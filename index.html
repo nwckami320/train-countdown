@@ -1265,15 +1265,20 @@
           '</div>';
         html += '<ol class="route-steps num">';
         route.steps.forEach(function (st, idx) {
-          var tight = '';
-          if (idx > 0) {
-            var slackMin = Math.round((st.dep.at.getTime() - route.steps[idx - 1].arr.getTime()) / 60000) - st.leg.transfer;
-            if (slackMin <= 0) tight = '<span class="rs-hurry">急いで乗り換え</span>';
+          var tline = '';
+          if (st.leg.via || idx > 0) {
+            var inner = st.leg.via || '';
+            if (idx > 0) {
+              var gapMin = Math.round((st.dep.at.getTime() - route.steps[idx - 1].arr.getTime()) / 60000);
+              inner += (inner ? ' ' : '') + '乗換' + gapMin + '分';
+              if (gapMin - st.leg.transfer <= 0) inner += '<span class="rs-hurry">急いで乗り換え</span>';
+            }
+            tline = '<span class="rs-transfer">' + inner + '</span>';
           }
           html += '<li>' +
             '<span class="rs-time">' + st.dep.label + '発</span> <span class="rs-station">' + st.leg.from + '</span>' +
             '<span class="rs-line">' + (st.dep.type ? '<span class="rs-type ' + typeClass(st.dep.type) + '">' + typeDestText(st.dep) + '</span>' : '') + st.leg.line + ' → ' + fmtTimeDay(st.arr, now) + ' ' + st.leg.to + '着</span>' +
-            (st.leg.via ? '<span class="rs-transfer">' + st.leg.via + '</span>' : '') + tight +
+            tline +
             '</li>';
         });
         html += '<li><span class="rs-time">' + fmtTimeDay(route.arrival, now) + '着</span> <span class="rs-station">' + route.steps[route.steps.length - 1].leg.to + '</span></li>';
