@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-05-1824 -->
+    <!-- PAGE_VERSION:2026-12-05-1921 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -623,7 +623,7 @@
           <div id="route-nishisanso"></div>
         </div>
 
-        <p class="mode-note">ボタンには今から目的地までにかかる時間だけを表示しています。押すとその経路の発着時刻と乗換の詳細に切り替わります。所要時間・乗換時間は目安です。京阪本線は種別（普通・区間急行）ごとに所要時間を変えて計算し、西三荘・野江に停まらない種別は選びません（JR王寺⇔新王寺の乗換は徒歩約2分、天王寺の乗換は約2分、京橋の乗換は環状線⇔京阪が約4分・学研都市線⇔京阪が約6分、久宝寺・放出の乗換は約4分、JR野江⇔京阪・野江の乗換は徒歩約6分で計算。乗換時間ちょうどの接続には「急いで乗り換え」と表示します）。候補は基本ルートの順に並びます（①天王寺・京橋まわり、②久宝寺・放出・京橋まわり、③久宝寺・放出・野江まわり）。遅延・運休は反映されません。駅まで歩く必要がある場合は、その徒歩時間も含めて乗れる電車を探します。</p>
+        <p class="mode-note">ボタンには今から目的地までにかかる時間だけを表示しています。押すとその経路の発着時刻と乗換の詳細に切り替わります。所要時間・乗換時間は目安です。京阪本線は種別（普通・区間急行）ごとに所要時間を変えて計算し、西三荘・野江に停まらない種別は選びません（JR王寺⇔新王寺の乗換は徒歩約2分、天王寺の乗換は約2分、京橋の乗換は環状線⇔京阪が約4分・学研都市線⇔京阪が約6分、久宝寺・放出の乗換は約4分、JR野江⇔京阪・野江の乗換は徒歩約6分、守口市での乗換は約3分で計算。乗換時間ちょうどの接続には「急いで乗り換え」と表示します）。候補は基本ルートの順に並びます（①天王寺・京橋まわり、②久宝寺・放出・京橋まわり、③久宝寺・放出・野江まわり）。京橋〜西三荘では、準急で守口市まで行って普通・区間急行に乗り換える経路（逆向きも）も候補に入ります。遅延・運休は反映されません。駅まで歩く必要がある場合は、その徒歩時間も含めて乗れる電車を探します。</p>
       </section>
 
       <!-- 登録駅以外からの経路検索（Yahoo!乗換案内） -->
@@ -705,7 +705,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-05-1824";
+        var V = "2026-12-05-1921";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
@@ -1191,6 +1191,58 @@
       setRouteRank(ROUTE_ALTERNATIVES, "京橋駅（環状線）>owada", 0, 2);
       setRouteRank(ROUTE_ALTERNATIVES, "京橋駅（学研都市線）>owada", 0, 2);
 
+      // 守口市乗り換えバリアント: 京橋〜西三荘は守口市が隣駅で、準急は京橋〜守口市ノンストップ5分。
+      // 京橋（京阪）→西三荘で終わる経路には「準急で守口市→普通・区間急行で西三荘」の分岐を、
+      // 西三荘→京橋（京阪）で始まる経路には「普通・区間急行で守口市→準急で京橋」の分岐を足す。
+      // 守口市発の時刻は、隣駅の時刻表からの代用（西三荘・出町柳方面の発車1分前／京橋・淀屋橋方面の発車5分前）。
+      (function addMoriguchiVariants() {
+        var SKIP_NOT_JUNKYU = ["普通", "区間急行", "通勤準急", "通勤快急", "急行", "快速急行", "特急", "ライナー", "洛楽", "快速特急", "\u201c京橋\u2212七条間ノンストップ\u201d快速特急「洛楽」"];
+        function legKyobashiToMoriguchi(transfer, via) {
+          var l = legTT("京橋駅（京阪）", "出町柳方面", "京橋（京阪）", "守口市", "京阪本線", 5, transfer, via || "");
+          l.skip = SKIP_NOT_JUNKYU.slice();
+          return l;
+        }
+        function legMoriguchiToNishisanso() {
+          return legOffset("西三荘駅", "出町柳方面", -1, "守口市", "西三荘", "京阪本線", 1, 3, "守口市で普通・区間急行に乗換（約3分）");
+        }
+        function legNishisansoToMoriguchi(transfer) {
+          return legTT("西三荘駅", "淀屋橋・中之島方面", "西三荘", "守口市", "京阪本線", 2, transfer, "");
+        }
+        function legMoriguchiToKyobashi() {
+          var l = legOffset("京橋駅（京阪）", "淀屋橋・中之島方面", -5, "守口市", "京橋（京阪）", "京阪本線", 5, 3, "守口市で準急に乗換（約3分）");
+          l.skip = SKIP_NOT_JUNKYU.slice();
+          return l;
+        }
+        function addAlt(key, variant) {
+          if (!ROUTE_ALTERNATIVES[key]) ROUTE_ALTERNATIVES[key] = [];
+          variant.rank = 9;
+          ROUTE_ALTERNATIVES[key].push(variant);
+        }
+        var keys = {};
+        Object.keys(ROUTE_TEMPLATES).forEach(function (k) { keys[k] = true; });
+        Object.keys(ROUTE_ALTERNATIVES).forEach(function (k) { keys[k] = true; });
+        Object.keys(keys).forEach(function (key) {
+          var sources = [];
+          if (ROUTE_TEMPLATES[key]) sources.push(ROUTE_TEMPLATES[key]);
+          if (ROUTE_ALTERNATIVES[key]) ROUTE_ALTERNATIVES[key].forEach(function (t) { sources.push(t); });
+          sources.forEach(function (tpl) {
+            var last = tpl[tpl.length - 1];
+            if (last && last.from === "京橋（京阪）" && last.to === "西三荘") {
+              var v = tpl.slice(0, tpl.length - 1);
+              v.push(legKyobashiToMoriguchi(last.transfer, last.via));
+              v.push(legMoriguchiToNishisanso());
+              addAlt(key, v);
+            }
+            var first = tpl[0];
+            if (first && first.from === "西三荘" && first.to === "京橋（京阪）") {
+              var v2 = [legNishisansoToMoriguchi(first.transfer), legMoriguchiToKyobashi()];
+              for (var i = 1; i < tpl.length; i++) v2.push(tpl[i]);
+              addAlt(key, v2);
+            }
+          });
+        });
+      })();
+
       function routeRankName(rank) {
         if (rank === 1) return "① 天王寺・京橋まわり";
         if (rank === 2) return "② 久宝寺・放出・京橋まわり";
@@ -1249,6 +1301,7 @@
           var dep;
           if (i === 0) {
             dep = firstDep;
+            if (leg.skip && dep.type && leg.skip.indexOf(dep.type) >= 0) return null;
           } else {
             var earliest = new Date(cur.getTime() + leg.transfer * 60000);
             dep = nextLegDep(leg, caches[i], earliest);
