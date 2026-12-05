@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-05-1745 -->
+    <!-- PAGE_VERSION:2026-12-05-1752 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -355,6 +355,7 @@
         border: 2.5px solid var(--accent);
       }
       .route-steps .rs-time { font-weight: 800; font-size: 1rem; }
+      .rs-type { font-weight: 700; font-size: 1.05rem; color: var(--ink-faint); }
       .route-steps .rs-station { font-weight: 800; font-size: 1.6rem; }
       .route-steps .rs-line { display: block; font-size: .82rem; color: var(--ink-soft); font-weight: 600; margin-top: 1px; }
       .route-steps .rs-transfer { display: block; font-size: .82rem; color: var(--warn); font-weight: 700; margin-top: 1px; }
@@ -680,7 +681,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-05-1745";
+        var V = "2026-12-05-1752";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
@@ -1351,7 +1352,7 @@
           var arrTxt = (idx > 0 && route.steps[idx - 1].leg.to === st.leg.from)
             ? '<span class="rs-time">' + fmtTimeDay(route.steps[idx - 1].arr, now) + '着</span> ' : '';
           html += '<li>' +
-            '<span class="rs-station">' + st.leg.from + '</span> ' + arrTxt + '<span class="rs-time">' + st.dep.label + '発</span>' +
+            '<span class="rs-station">' + st.leg.from + '</span> ' + arrTxt + '<span class="rs-time">' + st.dep.label + '発</span>' + (st.dep.type ? ' <span class="rs-type">' + st.dep.type + '</span>' : '') +
             '</li>';
         });
         html += '<li><span class="rs-station">' + route.steps[route.steps.length - 1].leg.to + '</span> <span class="rs-time">' + fmtTimeDay(route.arrival, now) + '着</span></li>';
