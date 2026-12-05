@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-05-0901 -->
+    <!-- PAGE_VERSION:2026-12-05-1259 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -680,7 +680,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-05-0901";
+        var V = "2026-12-05-1259";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
@@ -1291,14 +1291,16 @@
         html += '<ol class="route-steps num">';
         route.steps.forEach(function (st, idx) {
           if (idx > 0 && route.steps[idx - 1].leg.to !== st.leg.from) {
-            html += '<li><span class="rs-station">' + route.steps[idx - 1].leg.to + '</span></li>';
+            html += '<li><span class="rs-station">' + route.steps[idx - 1].leg.to + '</span> <span class="rs-time">' + fmtTimeDay(route.steps[idx - 1].arr, now) + '着</span></li>';
           }
           if (idx > 0) {
             var gapMin = Math.round((st.dep.at.getTime() - route.steps[idx - 1].arr.getTime()) / 60000);
             html += '<li class="rs-trow"><span class="rs-gap-big">乗換 ' + gapMin + '分' + (gapMin - st.leg.transfer <= 0 ? '<span class="rs-hurry">急いで乗り換え</span>' : '') + '</span></li>';
           }
+          var arrTxt = (idx > 0 && route.steps[idx - 1].leg.to === st.leg.from)
+            ? '<span class="rs-time">' + fmtTimeDay(route.steps[idx - 1].arr, now) + '着</span> ' : '';
           html += '<li>' +
-            '<span class="rs-station">' + st.leg.from + '</span> <span class="rs-time">' + st.dep.label + '発</span>' +
+            '<span class="rs-station">' + st.leg.from + '</span> ' + arrTxt + '<span class="rs-time">' + st.dep.label + '発</span>' +
             '</li>';
         });
         html += '<li><span class="rs-station">' + route.steps[route.steps.length - 1].leg.to + '</span> <span class="rs-time">' + fmtTimeDay(route.arrival, now) + '着</span></li>';
