@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-05-1815 -->
+    <!-- PAGE_VERSION:2026-12-05-1824 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -357,7 +357,9 @@
       .route-steps .rs-time { font-weight: 800; font-size: 1rem; }
       .rs-type { font-weight: 700; font-size: 1.05rem; color: var(--ink-faint); }
       .yahoo-manual input { width: 100%; box-sizing: border-box; font-size: 1rem; padding: 10px; border-radius: 8px; border: 1px solid var(--ink-faint); background: var(--bg); color: var(--ink); }
-      .yahoo-dest-row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .dseg { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 4px; gap: 4px; }
+      .dseg button { border: 0; background: transparent; color: var(--ink-soft); font: inherit; font-size: .88rem; font-weight: 700; border-radius: 7px; padding: 6px 12px; cursor: pointer; min-height: 2.25rem; }
+      .dseg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
       .route-steps .rs-station { font-weight: 800; font-size: 1.6rem; }
       .route-steps .rs-line { display: block; font-size: .82rem; color: var(--ink-soft); font-weight: 600; margin-top: 1px; }
       .route-steps .rs-transfer { display: block; font-size: .82rem; color: var(--warn); font-weight: 700; margin-top: 1px; }
@@ -627,15 +629,20 @@
       <!-- 登録駅以外からの経路検索（Yahoo!乗換案内） -->
       <section class="card" aria-label="Yahoo!乗換案内で経路検索">
         <p class="list-title">登録駅以外から（Yahoo!乗換案内）</p>
-        <p class="route-meta" id="yahoo-status">現在地から一番近い駅を探して、その駅から大輪田までの経路をYahoo!乗換案内で表示します。</p>
+        <p class="route-meta" id="yahoo-status">現在地から一番近い駅を探して、選んだ行き先までの経路をYahoo!乗換案内で表示します。</p>
+        <p class="speed-row"><span class="lbl">行き先</span>
+          <span class="dseg" role="group" aria-label="行き先">
+            <button type="button" data-dest="大輪田" aria-pressed="true">大輪田</button><button type="button" data-dest="西三荘" aria-pressed="false">西三荘</button><button type="button" data-dest="custom" aria-pressed="false">自分で入力</button>
+          </span>
+        </p>
+        <p class="yahoo-manual" id="yahoo-to-row" hidden>
+          <input type="text" id="yahoo-to" placeholder="行き先の駅名（例：京都）" />
+        </p>
         <p><button type="button" class="btn" id="yahoo-near-btn">現在地の最寄り駅から経路検索</button></p>
         <p class="yahoo-manual">
-          <input type="text" id="yahoo-from" placeholder="駅名を入力（例：鶴橋）" />
+          <input type="text" id="yahoo-from" placeholder="出発駅を入力（例：鶴橋）" />
         </p>
-        <p class="yahoo-dest-row">
-          <button type="button" class="btn" id="yahoo-to-owada">この駅から大輪田まで</button>
-          <button type="button" class="btn ghost" id="yahoo-to-nishisanso">この駅から西三荘まで</button>
-        </p>
+        <p><button type="button" class="btn" id="yahoo-manual-btn">この駅から経路検索</button></p>
         <p class="mode-note">最寄り駅の判定には近畿エリアの駅データ（国土数値情報・鉄道データ）を使います。検索結果はYahoo!乗換案内で開きます（遅延情報もそちらで確認できます）。</p>
       </section>
 
@@ -698,7 +705,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-05-1815";
+        var V = "2026-12-05-1824";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
@@ -1777,7 +1784,23 @@
       (function () {
         var statusEl = document.getElementById('yahoo-status');
         var fromEl = document.getElementById('yahoo-from');
+        var toEl = document.getElementById('yahoo-to');
+        var toRow = document.getElementById('yahoo-to-row');
+        var dest = '大輪田';
+        var dsegBtns = document.querySelectorAll('.dseg button');
+        dsegBtns.forEach(function (b) {
+          b.addEventListener('click', function () {
+            dest = b.getAttribute('data-dest');
+            dsegBtns.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+            toRow.hidden = dest !== 'custom';
+          });
+        });
+        function getDest() {
+          return dest === 'custom' ? toEl.value.trim() : dest;
+        }
         document.getElementById('yahoo-near-btn').addEventListener('click', function () {
+          var to = getDest();
+          if (!to) { statusEl.textContent = '行き先の駅名を入力してください。'; return; }
           if (!navigator.geolocation) { statusEl.textContent = 'このブラウザでは位置情報が使えません。駅名を入力して検索してください。'; return; }
           statusEl.textContent = '位置情報を取得しています…';
           navigator.geolocation.getCurrentPosition(function (pos) {
@@ -1785,17 +1808,18 @@
             if (!st) { statusEl.textContent = '近くの駅が見つかりませんでした。駅名を入力して検索してください。'; return; }
             fromEl.value = st.name;
             var distTxt = st.dist < 1000 ? '約' + Math.round(st.dist / 10) * 10 + 'm' : '約' + (st.dist / 1000).toFixed(1) + 'km';
-            statusEl.textContent = '最寄り駅は ' + st.name + '駅（' + distTxt + '）です。大輪田までの経路をYahoo!乗換案内で開きます。';
-            yahooRoute(st.name, '大輪田');
+            statusEl.textContent = '最寄り駅は ' + st.name + '駅（' + distTxt + '）です。' + to + 'までの経路をYahoo!乗換案内で開きます。';
+            yahooRoute(st.name, to);
           }, function () {
             statusEl.textContent = '位置情報を取得できませんでした。駅名を入力して検索してください。';
           }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
         });
-        document.getElementById('yahoo-to-owada').addEventListener('click', function () {
-          var v = fromEl.value.trim(); if (v) yahooRoute(v, '大輪田');
-        });
-        document.getElementById('yahoo-to-nishisanso').addEventListener('click', function () {
-          var v = fromEl.value.trim(); if (v) yahooRoute(v, '西三荘');
+        document.getElementById('yahoo-manual-btn').addEventListener('click', function () {
+          var v = fromEl.value.trim();
+          var to = getDest();
+          if (!v) { statusEl.textContent = '出発駅を入力してください。'; return; }
+          if (!to) { statusEl.textContent = '行き先の駅名を入力してください。'; return; }
+          yahooRoute(v, to);
         });
       })();
 
