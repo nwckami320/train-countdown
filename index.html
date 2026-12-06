@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-05-1921 -->
+    <!-- PAGE_VERSION:2026-12-06-1015 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -363,6 +363,7 @@
       .route-steps .rs-station { font-weight: 800; font-size: 1.6rem; }
       .route-steps .rs-line { display: block; font-size: .82rem; color: var(--ink-soft); font-weight: 600; margin-top: 1px; }
       .route-steps .rs-transfer { display: block; font-size: .82rem; color: var(--warn); font-weight: 700; margin-top: 1px; }
+      .route-steps .rs-plat { display: block; font-size: 1rem; font-weight: 600; color: var(--ink-soft); margin-top: 2px; }
       .route-steps .rs-hurry { display: inline-block; background: #cf222e; color: #fff; font-size: .78rem; font-weight: 700; border-radius: 4px; padding: 0 6px; margin-left: 6px; }
       .route-steps .rs-gap-big { display: block; font-size: 1.35rem; font-weight: 800; margin: 2px 0; }
       .route-steps li.rs-trow { font-size: 1.35rem; padding-left: calc(18px + 1em); padding-bottom: 2px; }
@@ -623,7 +624,7 @@
           <div id="route-nishisanso"></div>
         </div>
 
-        <p class="mode-note">ボタンには今から目的地までにかかる時間だけを表示しています。押すとその経路の発着時刻と乗換の詳細に切り替わります。所要時間・乗換時間は目安です。京阪本線は種別（普通・区間急行）ごとに所要時間を変えて計算し、西三荘・野江に停まらない種別は選びません（JR王寺⇔新王寺の乗換は徒歩約2分、天王寺の乗換は約2分、京橋の乗換は環状線⇔京阪が約4分・学研都市線⇔京阪が約6分、久宝寺・放出の乗換は約4分、JR野江⇔京阪・野江の乗換は徒歩約6分、守口市での乗換は約3分で計算。乗換時間ちょうどの接続には「急いで乗り換え」と表示します）。候補は基本ルートの順に並びます（①天王寺・京橋まわり、②久宝寺・放出・京橋まわり、③久宝寺・放出・野江まわり）。京橋〜西三荘では、準急で守口市まで行って普通・区間急行に乗り換える経路（逆向きも）も候補に入ります。遅延・運休は反映されません。駅まで歩く必要がある場合は、その徒歩時間も含めて乗れる電車を探します。</p>
+        <p class="mode-note">ボタンには今から目的地までにかかる時間だけを表示しています。押すとその経路の発着時刻と乗換の詳細に切り替わります。所要時間・乗換時間は目安です。京阪本線は種別（普通・区間急行）ごとに所要時間を変えて計算し、西三荘・野江に停まらない種別は選びません（JR王寺⇔新王寺の乗換は徒歩約2分、天王寺の乗換は約2分、京橋の乗換は環状線⇔京阪が約4分・学研都市線⇔京阪が約6分、久宝寺・放出の乗換は約4分、JR野江⇔京阪・野江の乗換は徒歩約6分、守口市での乗換は約3分で計算。乗換時間ちょうどの接続には「急いで乗り換え」と表示します。同じ駅での乗り換えには、公式の駅案内に基づくホーム（番線）の目安も表示します（当日の運用で変わることがあります））。候補は基本ルートの順に並びます（①天王寺・京橋まわり、②久宝寺・放出・京橋まわり、③久宝寺・放出・野江まわり）。京橋〜西三荘では、準急で守口市まで行って普通・区間急行に乗り換える経路（逆向きも）も候補に入ります。遅延・運休は反映されません。駅まで歩く必要がある場合は、その徒歩時間も含めて乗れる電車を探します。</p>
       </section>
 
       <!-- 登録駅以外からの経路検索（Yahoo!乗換案内） -->
@@ -705,7 +706,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-05-1921";
+        var V = "2026-12-06-1015";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
@@ -1408,6 +1409,45 @@
         return s;
       }
 
+      // 乗り換えホーム（番線）の目安。JRおでかけネット公式のりば案内・京阪公式駅情報をもとに、
+      // 到着した列車（prev）と次に乗る列車（st）の路線・種別から決める。当日の運用で変わることがある。
+      function platformInfo(prev, st) {
+        var from = prev.leg.to, to = st.leg.from;
+        var aLine = prev.leg.line, dLine = st.leg.line;
+        var aType = prev.dep.type || '', dType = st.dep.type || '';
+        if (from === '天王寺' && to === '天王寺') {
+          if (aLine === 'JR大和路線') return '17番のりば着 → 11番のりば発';
+          if (aLine === 'JR大阪環状線') return '11番のりば着 → 16番のりば発';
+        }
+        if (from === '久宝寺' && to === '久宝寺') {
+          if (aLine === 'JRおおさか東線') return '2番のりば着 → ' + (dType === '普通' ? '1番のりば発' : '2番のりば発');
+          if (aLine === 'JR大和路線') return (aType === '普通' ? '4番のりば着' : '3番のりば着') + ' → 3番のりば発';
+        }
+        if (from === '放出' && to === '放出') {
+          if (aLine === 'JRおおさか東線') return '3番のりば着 → 4番のりば発（対面乗り換え）';
+          if (aLine === 'JR学研都市線') return '1番のりば着 → 2番のりば発（対面乗り換え）';
+        }
+        if (from === '京橋（JR）' && to === '京橋（JR）') {
+          if (aLine === 'JR大阪環状線') return '4番のりば着 → 2番のりば発';
+          if (aLine === 'JR学研都市線') return '1番のりば着 → 4番のりば発';
+        }
+        if (from === '京橋（JR）' && to === '京橋（京阪）') {
+          var a = aLine === 'JR学研都市線' ? 'JR 1番のりば着' : 'JR 4番のりば着';
+          var d = dType === '区間急行' ? '京阪 2番線発' : '京阪 1番線発';
+          return a + ' → ' + d;
+        }
+        if (from === '京橋（京阪）' && to === '京橋（JR）') {
+          var a2 = aType === '普通' ? '京阪 4番線着' : '京阪 3番線着';
+          var d2 = dLine === 'JR学研都市線' ? 'JR 2番のりば発' : 'JR 4番のりば発';
+          return a2 + ' → ' + d2;
+        }
+        if (from === '守口市' && to === '守口市') {
+          if (dType === '準急') return '4番線着 → 3番線発';
+          return '2番線着 → 1番線発（対面乗り換え）';
+        }
+        return '';
+      }
+
       function routeHTML(route, now) {
         var totalMin = Math.round((route.arrival.getTime() - now.getTime()) / 60000);
         var transfers = route.steps.length - 1;
@@ -1419,18 +1459,26 @@
           '</div>';
         html += '<ol class="route-steps num">';
         route.steps.forEach(function (st, idx) {
-          if (idx > 0 && route.steps[idx - 1].leg.to !== st.leg.from) {
-            html += '<li><span class="rs-station">' + route.steps[idx - 1].leg.to + '</span> <span class="rs-time">' + fmtTimeDay(route.steps[idx - 1].arr, now) + '着</span></li>';
-          }
-          if (idx > 0) {
-            var gapMin = Math.round((st.dep.at.getTime() - route.steps[idx - 1].arr.getTime()) / 60000);
-            html += '<li class="rs-trow"><span class="rs-gap-big">乗換 ' + gapMin + '分' + (gapMin - st.leg.transfer <= 0 ? '<span class="rs-hurry">急いで乗り換え</span>' : '') + '</span></li>';
-          }
-          var arrTxt = (idx > 0 && route.steps[idx - 1].leg.to === st.leg.from)
-            ? '<span class="rs-time">' + fmtTimeDay(route.steps[idx - 1].arr, now) + '着</span> ' : '';
-          html += '<li>' +
+          var prev = idx > 0 ? route.steps[idx - 1] : null;
+          var arrTxt = (prev && prev.leg.to === st.leg.from)
+            ? '<span class="rs-time">' + fmtTimeDay(prev.arr, now) + '着</span> ' : '';
+          var depRow = '<li>' +
             '<span class="rs-station">' + st.leg.from + '</span> ' + arrTxt + '<span class="rs-time">' + st.dep.label + '発</span>' + (st.dep.type ? ' <span class="rs-type">' + st.dep.type + '</span>' : '') +
             '</li>';
+          if (!prev) { html += depRow; return; }
+          var gapMin = Math.round((st.dep.at.getTime() - prev.arr.getTime()) / 60000);
+          var plat = platformInfo(prev, st);
+          var trow = '<li class="rs-trow"><span class="rs-gap-big">乗換 ' + gapMin + '分' + (gapMin - st.leg.transfer <= 0 ? '<span class="rs-hurry">急いで乗り換え</span>' : '') + '</span>' + (plat ? '<span class="rs-plat">' + plat + '</span>' : '') + '</li>';
+          if (prev.leg.to !== st.leg.from) {
+            // 別の駅への到着 → 乗り換え → 出発、の順（従来どおり）
+            html += '<li><span class="rs-station">' + prev.leg.to + '</span> <span class="rs-time">' + fmtTimeDay(prev.arr, now) + '着</span></li>';
+            html += trow;
+            html += depRow;
+          } else {
+            // 同じ駅での乗り換え: 駅の行（着・発）の直下に乗り換え行を置く
+            html += depRow;
+            html += trow;
+          }
         });
         html += '<li><span class="rs-station">' + route.steps[route.steps.length - 1].leg.to + '</span> <span class="rs-time">' + fmtTimeDay(route.arrival, now) + '着</span></li>';
         html += '</ol>';
