@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-06-1015 -->
+    <!-- PAGE_VERSION:2026-12-06-1030 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -706,7 +706,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-06-1015";
+        var V = "2026-12-06-1030";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
@@ -1468,7 +1468,7 @@
           if (!prev) { html += depRow; return; }
           var gapMin = Math.round((st.dep.at.getTime() - prev.arr.getTime()) / 60000);
           var plat = platformInfo(prev, st);
-          var trow = '<li class="rs-trow"><span class="rs-gap-big">乗換 ' + gapMin + '分' + (gapMin - st.leg.transfer <= 0 ? '<span class="rs-hurry">急いで乗り換え</span>' : '') + '</span>' + (plat ? '<span class="rs-plat">' + plat + '</span>' : '') + '</li>';
+          var trow = '<li class="rs-trow">' + (plat ? '<span class="rs-plat">' + plat + '</span>' : '') + '<span class="rs-gap-big">乗換 ' + gapMin + '分' + (gapMin - st.leg.transfer <= 0 ? '<span class="rs-hurry">急いで乗り換え</span>' : '') + '</span></li>';
           if (prev.leg.to !== st.leg.from) {
             // 別の駅への到着 → 乗り換え → 出発、の順（従来どおり）
             html += '<li><span class="rs-station">' + prev.leg.to + '</span> <span class="rs-time">' + fmtTimeDay(prev.arr, now) + '着</span></li>';
