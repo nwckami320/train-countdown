@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-08-0615 -->
+    <!-- PAGE_VERSION:2026-12-08-0628 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -719,7 +719,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-08-0615";
+        var V = "2026-12-08-0628";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
@@ -1251,14 +1251,14 @@
       // 西三荘→京橋（京阪）で始まる経路には「普通・区間急行で守口市→準急で京橋」の分岐を足す。
       // 守口市発の時刻は、隣駅の時刻表からの代用（西三荘・出町柳方面の発車1分前／京橋・淀屋橋方面の発車5分前）。
       (function addMoriguchiVariants() {
-        var SKIP_NOT_JUNKYU = ["普通", "区間急行", "通勤準急", "通勤快急", "急行", "快速急行", "特急", "ライナー", "洛楽", "快速特急", "\u201c京橋\u2212七条間ノンストップ\u201d快速特急「洛楽」"];
+        var SKIP_NOT_JUNKYU = ["特急", "ライナー", "洛楽", "快速特急", "\u201c京橋\u2212七条間ノンストップ\u201d快速特急「洛楽」"]; // 京橋⇔守口市は普通・区間急行・準急・急行・快速急行・通勤快急が停車
         function legKyobashiToMoriguchi(transfer, via) {
           var l = legTT("京橋駅（京阪）", "出町柳方面", "京橋（京阪）", "守口市", "京阪本線", 5, transfer, via || "");
           l.skip = SKIP_NOT_JUNKYU.slice();
           return l;
         }
         function legMoriguchiToNishisanso() {
-          var l2 = legTT("守口市駅", "出町柳方面", "守口市", "西三荘", "京阪本線", 2, 3, "守口市で普通・区間急行に乗換（約3分）");
+          var l2 = legTT("守口市駅", "出町柳方面", "守口市", "西三荘", "京阪本線", 2, 1, "守口市で普通・区間急行に乗換（約1分）");
           l2.skip = ["準急", "通勤準急", "急行", "快速急行", "通勤快急", "特急", "ライナー", "洛楽", "快速特急", "“京橋−七条間ノンストップ”快速特急「洛楽」"];
           return l2;
         }
