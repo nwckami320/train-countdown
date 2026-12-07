@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-07-2145 -->
+    <!-- PAGE_VERSION:2026-12-07-2150 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -719,7 +719,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-07-2145";
+        var V = "2026-12-07-2150";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
@@ -1319,14 +1319,22 @@
         return uniq;
       }
 
-  function nextLegDep(leg, depsCache, earliest) {
+  // 次の区間は「最も早く出る列車」ではなく「最も早く着く列車」を選ぶ。
+      // 普通の直後に区間急行などが来て追い越す場合（京阪本線など）に対応するため、
+      // 乗換可能時刻から60分以内の候補（最大10本）で到着時刻を比べる
+      function nextLegDep(leg, depsCache, earliest) {
         var deps = depsCache;
+        var best = null, bestArr = null, seen = 0;
         for (var i = 0; i < deps.length; i++) {
           if (deps[i].at.getTime() < earliest.getTime()) continue;
           if (leg.skip && deps[i].type && leg.skip.indexOf(deps[i].type) >= 0) continue;
-          return deps[i];
+          if (deps[i].at.getTime() > earliest.getTime() + 60 * 60000) break;
+          var legDur = (leg.durs && deps[i].type && leg.durs[deps[i].type]) || leg.dur;
+          var arr = deps[i].at.getTime() + legDur * 60000;
+          if (bestArr == null || arr < bestArr) { best = deps[i]; bestArr = arr; }
+          if (++seen >= 10) break;
         }
-        return null;
+        return best;
       }
 
       // テンプレートを評価する: firstDep（1区間目の発車）を固定して到着までつなぐ
