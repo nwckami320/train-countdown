@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-07-0645 -->
+    <!-- PAGE_VERSION:2026-12-07-2135 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -719,7 +719,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-07-0645";
+        var V = "2026-12-07-2135";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
@@ -1554,7 +1554,9 @@
         return b;
       }
 
-      function renderRoutes() {
+      // keepKey: 候補ボタンを押した直後だけ、その行き先の手動選択を保持する。
+      // それ以外（定期再描画・駅切替・次の電車等）は常に最速候補を選んだ状態にする
+      function renderRoutes(keepKey) {
         var now = new Date();
         var st = station();
         var walk = walkMinutes();
@@ -1598,13 +1600,14 @@
             if (r.arrival.getTime() < arrivals[d.key].getTime()) arrivals[d.key] = r.arrival;
           });
 
-          // 前回選んだ経路が候補に残っていればそれを、なければ最速（先頭）を選択状態にする
+          // 常に最速（先頭）を選択状態にする。候補ボタンを押した直後だけ手動選択を保持
           var selIdx = 0;
-          var saved = state.routeSel[d.key];
-          if (saved) {
+          if (keepKey === d.key && state.routeSel[d.key]) {
             for (var i = 0; i < routes.length; i++) {
-              if (routeSig(routes[i]) === saved) { selIdx = i; break; }
+              if (routeSig(routes[i]) === state.routeSel[d.key]) { selIdx = i; break; }
             }
+          } else {
+            delete state.routeSel[d.key];
           }
 
           // 候補ボタン: 表示は「かかる時間」だけ。押すと下の詳細がその経路に切り替わる
@@ -1626,7 +1629,7 @@
             if (r.rankName) b.setAttribute("aria-label", r.rankName + "、" + b.textContent);
             b.addEventListener("click", function () {
               state.routeSel[d.key] = routeSig(r);
-              renderRoutes();
+              renderRoutes(d.key);
             });
             opts.appendChild(b);
           });
@@ -1679,6 +1682,7 @@
         state.stationIdx = idx;
         state.dirIdx = 0;
         state.routeAfter = {};   // 「次の電車」の下限は出発駅ごとに意味が違うので解除
+        state.routeSel = {};     // 駅を切り替えたら最速候補の選択に戻す
         if (manual) state.mode = "manual";
         // 徒歩時間の手入力は駅ごとに意味が違うので切り替え時に解除
         if (state.manualMin != null) {
