@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-07-2135 -->
+    <!-- PAGE_VERSION:2026-12-07-2145 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -719,7 +719,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-07-2135";
+        var V = "2026-12-07-2145";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
@@ -1559,10 +1559,10 @@
       function renderRoutes(keepKey) {
         var now = new Date();
         var st = station();
-        var walk = walkMinutes();
-        var startAt = walk != null ? new Date(now.getTime() + walk * 60000) : now;
+        // 経路検索は徒歩時間を入れず、駅発の時刻で探す（2026-12-07 mitsuoの希望）
+        var startAt = now;
         el["route-origin"].textContent =
-          st.name + "から検索" + (walk != null ? "（駅まで徒歩約" + walk + "分を含みます）" : "（駅にいる前提で計算します）");
+          st.name + "から検索（駅発の時刻で探します）";
 
         var dests = [
           { key: "owada", name: "大輪田駅", box: el["route-owada"], badge: el["route-owada-badge"] },
