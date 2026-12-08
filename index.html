@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-08-0628 -->
+    <!-- PAGE_VERSION:2026-12-09-0622 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -637,7 +637,7 @@
           <div id="route-nishisanso"></div>
         </div>
 
-        <p class="mode-note">ボタンには今から目的地までにかかる時間だけを表示しています。押すとその経路の発着時刻と乗換の詳細に切り替わります。所要時間・乗換時間は目安です。京阪本線は種別（普通・区間急行）ごとに所要時間を変えて計算し、西三荘・野江に停まらない種別は選びません（JR王寺⇔新王寺の乗換は徒歩約2分、天王寺の乗換は約2分、京橋の乗換は環状線⇔京阪が約4分・学研都市線⇔京阪が約6分、久宝寺・放出の乗換は約4分、JR野江⇔京阪・野江の乗換は徒歩約6分、守口市での乗換は約3分で計算。乗換時間ちょうどの接続には「急いで乗り換え」と表示します。同じ駅での乗り換えには、公式の駅案内に基づくホーム（番線）の目安も表示します（当日の運用で変わることがあります））。候補は到着が早い順に並びます（①天王寺・京橋まわり、②久宝寺・放出・京橋まわり、③久宝寺・放出・野江まわり）。②は久宝寺で乗り換える場合と直通快速で王寺から放出まで直通する場合のうち、早く着く方を表示します。京橋〜西三荘では、準急で守口市まで行って普通・区間急行に乗り換える経路（逆向きも）も候補に入ります。遅延・運休は反映されません。駅まで歩く必要がある場合は、その徒歩時間も含めて乗れる電車を探します。</p>
+        <p class="mode-note">ボタンには出発から到着までにかかる時間だけを表示しています。押すとその経路の発着時刻と乗換の詳細に切り替わります。所要時間・乗換時間は目安です。京阪本線は種別（普通・区間急行）ごとに所要時間を変えて計算し、西三荘・野江に停まらない種別は選びません（JR王寺⇔新王寺の乗換は徒歩約2分、天王寺の乗換は約2分、京橋の乗換は環状線⇔京阪が約4分・学研都市線⇔京阪が約6分、久宝寺・放出の乗換は約4分、JR野江⇔京阪・野江の乗換は徒歩約6分、守口市での乗換は約3分で計算。乗換時間ちょうどの接続には「急いで乗り換え」と表示します。同じ駅での乗り換えには、公式の駅案内に基づくホーム（番線）の目安も表示します（当日の運用で変わることがあります））。候補は到着が早い順に並びます（①天王寺・京橋まわり、②久宝寺・放出・京橋まわり、③久宝寺・放出・野江まわり）。②は久宝寺で乗り換える場合と直通快速で王寺から放出まで直通する場合のうち、早く着く方を表示します。京橋〜西三荘では、準急で守口市まで行って普通・区間急行に乗り換える経路（逆向きも）も候補に入ります。遅延・運休は反映されません。駅まで歩く必要がある場合は、その徒歩時間も含めて乗れる電車を探します。</p>
       </section>
 
       <!-- 登録駅以外からの経路検索（Yahoo!乗換案内） -->
@@ -719,7 +719,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-08-0628";
+        var V = "2026-12-09-0622";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
@@ -1597,7 +1597,7 @@
       }
 
       function routeHTML(route, now) {
-        var totalMin = Math.round((route.arrival.getTime() - now.getTime()) / 60000);
+        var totalMin = Math.round((route.arrival.getTime() - route.firstDep.at.getTime()) / 60000);
         var transfers = route.steps.length - 1;
         var html = (route.rankName ? '<p class="route-name">' + route.rankName + '</p>' : '') +
           '<div class="route-summary num">' +
@@ -1719,7 +1719,7 @@
             b.type = "button";
             b.className = "route-opt";
             b.setAttribute("aria-pressed", idx === selIdx ? "true" : "false");
-            b.textContent = fmtDuration(Math.round((r.arrival.getTime() - now.getTime()) / 60000));
+            b.textContent = fmtDuration(Math.round((r.arrival.getTime() - r.firstDep.at.getTime()) / 60000));
             if (r.rankName) b.setAttribute("aria-label", r.rankName + "、" + b.textContent);
             b.addEventListener("click", function () {
               state.routeSel[d.key] = routeSig(r);
