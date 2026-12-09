@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-09-0622 -->
+    <!-- PAGE_VERSION:2026-12-09-1822 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -277,6 +277,9 @@
         border-color: var(--type-sub-line);
       }
       .next-dest { font-size: 1.05rem; font-weight: 700; color: var(--ink-soft); }
+      .cd-actions { display: flex; gap: 8px; margin-top: 12px; }
+      .cd-actions .btn { flex: 1; }
+      .cd-actions .btn:disabled { opacity: .45; }
       .rs-type {
         display: inline-block;
         padding: 0 8px;
@@ -610,6 +613,10 @@
             <span class="type-badge" id="next-type" hidden></span>
             <span class="next-dest" id="next-dest"></span>
           </div>
+          <div class="cd-actions">
+            <button type="button" class="btn" id="cd-next-btn">次</button>
+            <button type="button" class="btn ghost" id="cd-now-btn" hidden>今に戻る</button>
+          </div>
         </div>
         <div id="cd-ended" hidden>
           <p class="ended-msg">本日の運行は終了しました。<br />明日の始発は <span class="first num" id="first-tomorrow">--:--</span> 発です。</p>
@@ -719,7 +726,7 @@
       "use strict";
 
       (function () {
-        var V = "2026-12-09-0622";
+        var V = "2026-12-09-1822";
         try {
           fetch(location.pathname, { cache: "no-store" })
             .then(function (r) { return r.text(); })
@@ -782,7 +789,8 @@
         geoError: false,
         manualMin: null,       // 手入力の徒歩時間 (分)
         routeSel: {},          // 行き先キー → 選択中の経路の署名（発車・到着・経由で識別）
-        routeAfter: {}         // 行き先キー → 「次の電車」で指定した下限（この時刻より後の発車だけ表示）
+        routeAfter: {},        // 行き先キー → 「次の電車」で指定した下限（この時刻より後の発車だけ表示）
+        cdTarget: null         // カウントダウン対象の発車時刻(ms)。「次」で進めたときだけ入る
       };
 
       function station() { return STATIONS[state.stationIdx]; }
@@ -1760,7 +1768,7 @@
       /* ============ DOM ============ */
       var el = {};
       ["clock", "daytype", "station-name", "station-code", "station-sub", "nearest-badge",
-       "station-select", "picker-note", "tabs", "cd-dest", "cd-main", "cd-ended", "cd-time", "next-time", "next-type", "next-dest",
+       "station-select", "picker-note", "tabs", "cd-dest", "cd-main", "cd-ended", "cd-time", "next-time", "next-type", "next-dest", "cd-next-btn", "cd-now-btn",
        "first-tomorrow",
        "train-list", "nearby-list", "nearby-status", "loc-title",
        "route-origin", "route-owada", "route-nishisanso",
@@ -1777,6 +1785,7 @@
         state.dirIdx = 0;
         state.routeAfter = {};   // 「次の電車」の下限は出発駅ごとに意味が違うので解除
         state.routeSel = {};     // 駅を切り替えたら最速候補の選択に戻す
+        state.cdTarget = null;   // カウントダウンも一番近い電車に戻す
         if (manual) state.mode = "manual";
         // 徒歩時間の手入力は駅ごとに意味が違うので切り替え時に解除
         if (state.manualMin != null) {
@@ -1873,6 +1882,7 @@
           b.innerHTML = dir.name + plat + lineNote;
           b.addEventListener("click", function () {
             state.dirIdx = idx;
+            state.cdTarget = null;
             renderAll();
           });
           box.appendChild(b);
@@ -1968,7 +1978,16 @@
         el["cd-main"].hidden = false;
         el["cd-ended"].hidden = true;
 
-        var next = deps[0];
+        var cdIdx = 0;
+        if (state.cdTarget != null) {
+          for (var ci = 0; ci < deps.length; ci++) {
+            if (deps[ci].at.getTime() === state.cdTarget) { cdIdx = ci; break; }
+          }
+          if (cdIdx === 0) state.cdTarget = null; // 対象が過ぎた・一番近い電車に戻った
+        }
+        var next = deps[cdIdx];
+        el["cd-next-btn"].disabled = cdIdx >= deps.length - 1;
+        el["cd-now-btn"].hidden = cdIdx === 0;
         el["cd-time"].textContent = fmtCountdown(next.at.getTime() - now.getTime());
         el["next-time"].textContent = next.label;
         if (next.type) {
@@ -1982,7 +2001,7 @@
           el["next-dest"].textContent = "";
         }
 
-        deps.slice(0, 4).forEach(function (dep, idx) {
+        deps.slice(cdIdx, cdIdx + 4).forEach(function (dep, idx) {
           var li = document.createElement("li");
           if (idx === 0) li.className = "is-next";
           var mins = Math.max(0, Math.round((dep.at.getTime() - now.getTime()) / 60000));
@@ -1992,7 +2011,7 @@
                          '<span class="tag">' + tagTxt + '</span>';
           listEl.appendChild(li);
         });
-        if (deps.length < 4) {
+        if (deps.length - cdIdx < 4) {
           var liEnd = document.createElement("li");
           liEnd.innerHTML = '<span class="mins">このあとは本日の運行終了です</span>';
           listEl.appendChild(liEnd);
@@ -2009,6 +2028,25 @@
         renderMain();
         renderRoutes();
       }
+
+      /* ============ カウントダウンの「次」 ============ */
+      el["cd-next-btn"].addEventListener("click", function () {
+        var deps = upcoming(direction(), new Date()).today;
+        var idx = 0;
+        if (state.cdTarget != null) {
+          for (var i = 0; i < deps.length; i++) {
+            if (deps[i].at.getTime() === state.cdTarget) { idx = i; break; }
+          }
+        }
+        if (idx + 1 < deps.length) {
+          state.cdTarget = deps[idx + 1].at.getTime();
+          renderMain();
+        }
+      });
+      el["cd-now-btn"].addEventListener("click", function () {
+        state.cdTarget = null;
+        renderMain();
+      });
 
       /* ============ 駅プルダウン ============ */
       el["station-select"].addEventListener("change", function () {
