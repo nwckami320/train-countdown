@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-21-2045 -->
+    <!-- PAGE_VERSION:2026-12-21-2050 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -404,6 +404,8 @@
         cursor: pointer;
         min-height: 2.75rem;
       }
+      #route-stop-btn.is-paused { background: var(--danger); border-color: var(--danger); color: #fff; }
+      #route-start-btn.is-running { background: var(--ok); border-color: var(--ok); color: #fff; }
       .route-same { margin: 6px 0 0; color: var(--ink-soft); font-size: .94rem; }
       .route-none { margin: 6px 0 0; color: var(--ink-soft); font-size: .94rem; }
 
@@ -629,7 +631,7 @@
         <p class="route-meta" id="route-origin">出発駅を読み込んでいます…</p>
         <div class="route-actions">
           <button type="button" class="route-act" id="route-stop-btn">停止</button>
-          <button type="button" class="route-act" id="route-start-btn" disabled>開始</button>
+          <button type="button" class="route-act is-running" id="route-start-btn" disabled>動作中</button>
           <span class="route-meta" id="route-pause-note"></span>
         </div>
 
@@ -2240,6 +2242,10 @@
         } else state.routePausedDest = null;
         el["route-stop-btn"].disabled = paused;
         el["route-start-btn"].disabled = !paused;
+        el["route-stop-btn"].classList.toggle("is-paused", paused);
+        el["route-start-btn"].classList.toggle("is-running", !paused);
+        el["route-stop-btn"].textContent = paused ? "停止中" : "停止";
+        el["route-start-btn"].textContent = paused ? "開始" : "動作中";
         el["route-pause-note"].textContent = paused
           ? "停止中（" + state.routePausedAt.getHours() + ":" + ("0"+state.routePausedAt.getMinutes()).slice(-2) + "時点の経路を表示中。" + state.routePausedDest + "周辺に着くか開始を押すと再開します）"
           : "";
