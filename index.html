@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-12-1237 -->
+    <!-- PAGE_VERSION:2026-12-21-1855 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -627,6 +627,11 @@
       <section class="card" aria-label="大輪田・西三荘への経路検索">
         <p class="list-title">大輪田・西三荘への経路</p>
         <p class="route-meta" id="route-origin">出発駅を読み込んでいます…</p>
+        <div class="route-actions">
+          <button type="button" class="route-act" id="route-stop-btn">停止</button>
+          <button type="button" class="route-act" id="route-start-btn" disabled>開始</button>
+          <span class="route-meta" id="route-pause-note"></span>
+        </div>
 
         <div class="route-dest">
           <p class="route-dest-head">
@@ -790,7 +795,9 @@
         manualMin: null,       // 手入力の徒歩時間 (分)
         routeSel: {},          // 行き先キー → 選択中の経路の署名（発車・到着・経由で識別）
         routeAfter: {},        // 行き先キー → 「次の電車」で指定した下限（この時刻より後の発車だけ表示）
-        cdTarget: null         // カウントダウン対象の発車時刻(ms)。「次」で進めたときだけ入る
+        cdTarget: null,        // カウントダウン対象の発車時刻(ms)。「次」で進めたときだけ入る
+        routePaused: false,    // 経路表示を停止中か（停止時の経路を表示し続ける）
+        routePausedAt: null    // 停止した時刻
       };
 
       function station() { return STATIONS[state.stationIdx]; }
@@ -1659,6 +1666,7 @@
       // keepKey: 候補ボタンを押した直後だけ、その行き先の手動選択を保持する。
       // それ以外（定期再描画・駅切替・次の電車等）は常に最速候補を選んだ状態にする
       function renderRoutes(keepKey) {
+        if (state.routePaused) return; // 停止中はその時の経路を表示し続ける
         var now = new Date();
         var st = station();
         // 経路検索は徒歩時間を入れず、駅発の時刻で探す（2026-12-07 mitsuoの希望）
@@ -1773,7 +1781,7 @@
        "first-tomorrow",
        "train-list", "nearby-list", "nearby-status", "loc-title",
        "route-origin", "route-owada", "route-nishisanso",
-       "route-owada-badge", "route-nishisanso-badge",
+       "route-owada-badge", "route-nishisanso-badge", "route-stop-btn", "route-start-btn", "route-pause-note",
        "dist-val", "walk-val", "loc-status", "manual-min",
        "manual-apply", "manual-clear", "mode-note"].forEach(function (id) {
         el[id] = document.getElementById(id);
@@ -2168,6 +2176,14 @@
             state.distances = STATIONS.map(function (st) {
               return haversine(pos.coords.latitude, pos.coords.longitude, st.lat, st.lon);
             });
+            // 停止中でも大輪田駅周辺（1km以内）に着いたら自動で再開する
+            if (state.routePaused) {
+              var owadaIdx = -1;
+              for (var oi = 0; oi < STATIONS.length; oi++) if (STATIONS[oi].name === "大輪田駅") { owadaIdx = oi; break; }
+              if (owadaIdx >= 0 && state.distances[owadaIdx] != null && state.distances[owadaIdx] <= 1000) {
+                setRoutePaused(false);
+              }
+            }
             if (state.mode === "auto") {
               var n = nearestIdx();
               if (n >= 0 && n !== state.stationIdx) {
@@ -2200,6 +2216,21 @@
         el["loc-status"].className = "loc-status err";
         el["mode-note"].textContent = "位置情報が使えないため、自動計算はしていません。手入力を使うと徒歩時間を含めて計算できます。";
       }
+
+
+      /* ============ 経路表示の停止・開始 ============ */
+      function setRoutePaused(paused) {
+        state.routePaused = paused;
+        state.routePausedAt = paused ? new Date() : null;
+        el["route-stop-btn"].disabled = paused;
+        el["route-start-btn"].disabled = !paused;
+        el["route-pause-note"].textContent = paused
+          ? "停止中（" + state.routePausedAt.getHours() + ":" + ("0"+state.routePausedAt.getMinutes()).slice(-2) + "時点の経路を表示中。大輪田周辺に着くか開始を押すと再開します）"
+          : "";
+        if (!paused) renderRoutes();
+      }
+      el["route-stop-btn"].addEventListener("click", function () { setRoutePaused(true); });
+      el["route-start-btn"].addEventListener("click", function () { setRoutePaused(false); });
 
       renderAll();
       setInterval(renderMain, 500);
