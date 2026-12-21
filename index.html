@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <!-- PAGE_VERSION:2026-12-21-1855 -->
+    <!-- PAGE_VERSION:2026-12-21-2045 -->
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
@@ -797,7 +797,8 @@
         routeAfter: {},        // 行き先キー → 「次の電車」で指定した下限（この時刻より後の発車だけ表示）
         cdTarget: null,        // カウントダウン対象の発車時刻(ms)。「次」で進めたときだけ入る
         routePaused: false,    // 経路表示を停止中か（停止時の経路を表示し続ける）
-        routePausedAt: null    // 停止した時刻
+        routePausedAt: null,   // 停止した時刻
+        routePausedDest: null  // 停止時の行き先駅名（その駅に近づいたら自動再開）
       };
 
       function station() { return STATIONS[state.stationIdx]; }
@@ -2176,11 +2177,11 @@
             state.distances = STATIONS.map(function (st) {
               return haversine(pos.coords.latitude, pos.coords.longitude, st.lat, st.lon);
             });
-            // 停止中でも大輪田駅周辺（1km以内）に着いたら自動で再開する
-            if (state.routePaused) {
-              var owadaIdx = -1;
-              for (var oi = 0; oi < STATIONS.length; oi++) if (STATIONS[oi].name === "大輪田駅") { owadaIdx = oi; break; }
-              if (owadaIdx >= 0 && state.distances[owadaIdx] != null && state.distances[owadaIdx] <= 1000) {
+            // 停止中でも、停止時の行き先駅周辺（1km以内）に着いたら自動で再開する
+            if (state.routePaused && state.routePausedDest) {
+              var destIdx = -1;
+              for (var oi = 0; oi < STATIONS.length; oi++) if (STATIONS[oi].name === state.routePausedDest) { destIdx = oi; break; }
+              if (destIdx >= 0 && state.distances[destIdx] != null && state.distances[destIdx] <= 1000) {
                 setRoutePaused(false);
               }
             }
@@ -2222,10 +2223,25 @@
       function setRoutePaused(paused) {
         state.routePaused = paused;
         state.routePausedAt = paused ? new Date() : null;
+        if (paused) {
+          // 行き先は大輪田・西三荘のうち、出発側でない方。
+          // 表示中の駅がどちらかなら反対側、そうでなければ現在地から遠い方を行き先とする
+          var cur = station().name;
+          if (cur === "大輪田駅") state.routePausedDest = "西三荘駅";
+          else if (cur === "西三荘駅") state.routePausedDest = "大輪田駅";
+          else if (state.distances) {
+            var dOwada = null, dNishi = null;
+            for (var i = 0; i < STATIONS.length; i++) {
+              if (STATIONS[i].name === "大輪田駅") dOwada = state.distances[i];
+              if (STATIONS[i].name === "西三荘駅") dNishi = state.distances[i];
+            }
+            state.routePausedDest = (dOwada != null && dNishi != null && dOwada < dNishi) ? "西三荘駅" : "大輪田駅";
+          } else state.routePausedDest = "大輪田駅";
+        } else state.routePausedDest = null;
         el["route-stop-btn"].disabled = paused;
         el["route-start-btn"].disabled = !paused;
         el["route-pause-note"].textContent = paused
-          ? "停止中（" + state.routePausedAt.getHours() + ":" + ("0"+state.routePausedAt.getMinutes()).slice(-2) + "時点の経路を表示中。大輪田周辺に着くか開始を押すと再開します）"
+          ? "停止中（" + state.routePausedAt.getHours() + ":" + ("0"+state.routePausedAt.getMinutes()).slice(-2) + "時点の経路を表示中。" + state.routePausedDest + "周辺に着くか開始を押すと再開します）"
           : "";
         if (!paused) renderRoutes();
       }
